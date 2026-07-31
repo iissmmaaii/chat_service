@@ -5,13 +5,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 
-import {
-  CONVERSATION_REPOSITORY,
-} from '../../domain/repositories/conversation.repository';
+import { CONVERSATION_REPOSITORY } from '../../domain/repositories/conversation.repository';
 
-import type {
-  ConversationRepository,
-} from '../../domain/repositories/conversation.repository';
+import type { ConversationRepository } from '../../domain/repositories/conversation.repository';
 
 @Injectable()
 export class EnsureConversationMemberUseCase {
@@ -35,11 +31,10 @@ export class EnsureConversationMemberUseCase {
       });
     }
 
-    const isParticipant =
-      await this.conversationRepository.isParticipant(
-        params.conversationId,
-        params.userId,
-      );
+    const isParticipant = await this.conversationRepository.isParticipant(
+      params.conversationId,
+      params.userId,
+    );
 
     if (!isParticipant) {
       throw new ForbiddenException({

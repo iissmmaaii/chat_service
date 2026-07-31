@@ -26,6 +26,16 @@ export class Conversation {
     );
   }
 
+  static createSupport(params: { createdByUserId: string }): Conversation {
+    return new Conversation(
+      null,
+      ConversationType.SUPPORT,
+      ConversationStatus.ACTIVE,
+      params.createdByUserId,
+      null,
+    );
+  }
+
   static fromPersistence(params: {
     id: string;
     type: string;
@@ -55,31 +65,24 @@ export class Conversation {
   getId(): string | null {
     return this.id;
   }
-
   getType(): ConversationType {
     return this.type;
   }
-
   getStatus(): ConversationStatus {
     return this.status;
   }
-
   getCreatedByUserId(): string {
     return this.createdByUserId;
   }
-
   getPairKey(): string | null {
     return this.pairKey;
   }
-
   getCreatedAt(): Date | undefined {
     return this.createdAt;
   }
-
   getUpdatedAt(): Date | undefined {
     return this.updatedAt;
   }
-
   getLastMessageAt(): Date | null | undefined {
     return this.lastMessageAt;
   }

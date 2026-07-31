@@ -17,6 +17,7 @@ import {
   'createdAt',
 ])
 @Index('idx_chat_messages_sender_user_id', ['senderUserId'])
+@Index('idx_chat_messages_message_mode', ['messageMode'])
 export class ChatMessageOrmEntity {
   @PrimaryGeneratedColumn('uuid', {
     name: 'id',
@@ -30,23 +31,51 @@ export class ChatMessageOrmEntity {
   @Column({ name: 'sender_user_id', type: 'uuid' })
   senderUserId!: string;
 
-  @Column({ name: 'sender_key_id', type: 'uuid' })
-  senderKeyId!: string;
+  @Column({ name: 'sender_key_id', type: 'uuid', nullable: true })
+  senderKeyId!: string | null;
 
   @Column({ name: 'client_message_id', type: 'varchar', length: 100 })
   clientMessageId!: string;
 
-  @Column({ name: 'ciphertext', type: 'text' })
-  ciphertext!: string;
+  @Column({
+    name: 'message_mode',
+    type: 'varchar',
+    length: 30,
+    default: 'ENCRYPTED',
+  })
+  messageMode!: string;
 
-  @Column({ name: 'ciphertext_sha256', type: 'varchar', length: 100 })
-  ciphertextSha256!: string;
+  @Column({ name: 'ciphertext', type: 'text', nullable: true })
+  ciphertext!: string | null;
 
-  @Column({ name: 'nonce_base64', type: 'varchar', length: 200 })
-  nonceBase64!: string;
+  @Column({
+    name: 'ciphertext_sha256',
+    type: 'varchar',
+    length: 100,
+    nullable: true,
+  })
+  ciphertextSha256!: string | null;
 
-  @Column({ name: 'sender_signature_base64', type: 'text' })
-  senderSignatureBase64!: string;
+  @Column({
+    name: 'nonce_base64',
+    type: 'varchar',
+    length: 200,
+    nullable: true,
+  })
+  nonceBase64!: string | null;
+
+  @Column({ name: 'sender_signature_base64', type: 'text', nullable: true })
+  senderSignatureBase64!: string | null;
+
+  @Column({ name: 'clear_text', type: 'text', nullable: true })
+  clearText!: string | null;
+
+  @Column({
+    name: 'handoff_replay_of_message_id',
+    type: 'uuid',
+    nullable: true,
+  })
+  handoffReplayOfMessageId!: string | null;
 
   @Column({ name: 'status', type: 'varchar', length: 30 })
   status!: string;

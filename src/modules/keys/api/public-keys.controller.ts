@@ -1,10 +1,4 @@
-import {
-  Controller,
-  Get,
-  Param,
-  Req,
-  UseGuards,
-} from '@nestjs/common';
+import { Controller, Get, Param, Req, UseGuards } from '@nestjs/common';
 
 import {
   ApiBearerAuth,
@@ -33,11 +27,9 @@ import { PublicKeyResponseDto } from './dto/public-key-response.dto';
 })
 export class PublicKeysController {
   constructor(
-    private readonly getUserPublicKeysUseCase:
-      GetUserPublicKeysUseCase,
+    private readonly getUserPublicKeysUseCase: GetUserPublicKeysUseCase,
 
-    private readonly getUserPublicKeyByIdUseCase:
-      GetUserPublicKeyByIdUseCase,
+    private readonly getUserPublicKeyByIdUseCase: GetUserPublicKeyByIdUseCase,
   ) {}
 
   @Get(':userId/public-keys')
@@ -51,13 +43,12 @@ export class PublicKeysController {
     @Param('userId') userId: string,
     @Req() request: Request,
   ): Promise<ApiResponseDto<PublicKeyResponseDto[]>> {
-    const keys =
-      await this.getUserPublicKeysUseCase.execute(
-        new GetUserPublicKeysQuery(userId),
-      );
+    const keys = await this.getUserPublicKeysUseCase.execute(
+      new GetUserPublicKeysQuery(userId),
+    );
 
     return ApiResponseDto.success(
-      keys.map(PublicKeyResponseDto.fromDomain),
+      keys.map((key) => PublicKeyResponseDto.fromDomain(key)),
       'Public keys retrieved successfully',
       request.originalUrl,
       this.getCorrelationId(request),
@@ -79,13 +70,9 @@ export class PublicKeysController {
     @Param('keyId') keyId: string,
     @Req() request: Request,
   ): Promise<ApiResponseDto<PublicKeyResponseDto>> {
-    const key =
-      await this.getUserPublicKeyByIdUseCase.execute(
-        new GetUserPublicKeyByIdQuery(
-          userId,
-          keyId,
-        ),
-      );
+    const key = await this.getUserPublicKeyByIdUseCase.execute(
+      new GetUserPublicKeyByIdQuery(userId, keyId),
+    );
 
     return ApiResponseDto.success(
       PublicKeyResponseDto.fromDomain(key),
@@ -95,13 +82,10 @@ export class PublicKeysController {
     );
   }
 
-  private getCorrelationId(
-    request: Request,
-  ): string {
+  private getCorrelationId(request: Request): string {
     return (
-      request.headers[
-        AppConstants.CORRELATION_ID_HEADER
-      ]?.toString() ?? 'UNKNOWN'
+      request.headers[AppConstants.CORRELATION_ID_HEADER]?.toString() ??
+      'UNKNOWN'
     );
   }
 }

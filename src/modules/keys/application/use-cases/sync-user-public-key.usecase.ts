@@ -7,33 +7,22 @@ import {
 
 import { UserPublicKey } from '../../domain/entities/user-public-key.entity';
 
-import {
-  USER_PUBLIC_KEY_REPOSITORY,
-} from '../../domain/repositories/user-public-key.repository';
+import { USER_PUBLIC_KEY_REPOSITORY } from '../../domain/repositories/user-public-key.repository';
 
-import type {
-  SyncUserPublicKeyCommand,
-} from '../commands/sync-user-public-key.command';
+import type { SyncUserPublicKeyCommand } from '../commands/sync-user-public-key.command';
 
-import type {
-  UserPublicKeyRepository,
-} from '../../domain/repositories/user-public-key.repository';
+import type { UserPublicKeyRepository } from '../../domain/repositories/user-public-key.repository';
 
 @Injectable()
 export class SyncUserPublicKeyUseCase {
-  private readonly logger = new Logger(
-    SyncUserPublicKeyUseCase.name,
-  );
+  private readonly logger = new Logger(SyncUserPublicKeyUseCase.name);
 
   constructor(
     @Inject(USER_PUBLIC_KEY_REPOSITORY)
-    private readonly userPublicKeyRepository:
-      UserPublicKeyRepository,
+    private readonly userPublicKeyRepository: UserPublicKeyRepository,
   ) {}
 
-  async execute(
-    command: SyncUserPublicKeyCommand,
-  ): Promise<void> {
+  async execute(command: SyncUserPublicKeyCommand): Promise<void> {
     this.validate(command);
 
     const userPublicKey = UserPublicKey.createNew({
@@ -44,18 +33,14 @@ export class SyncUserPublicKeyUseCase {
       publicKeyPem: command.publicKeyPem,
     });
 
-    await this.userPublicKeyRepository.upsert(
-      userPublicKey,
-    );
+    await this.userPublicKeyRepository.upsert(userPublicKey);
 
     this.logger.log(
       `USER_PUBLIC_KEY_SYNCED eventId=${command.eventId} userId=${command.userId} keyId=${command.keyId}`,
     );
   }
 
-  private validate(
-    command: SyncUserPublicKeyCommand,
-  ): void {
+  private validate(command: SyncUserPublicKeyCommand): void {
     if (!command.eventId) {
       throw new BadRequestException({
         message: 'Missing eventId',

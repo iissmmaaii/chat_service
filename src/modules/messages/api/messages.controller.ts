@@ -39,16 +39,14 @@ import { SendMessageRequestDto } from './dto/send-message-request.dto';
 })
 export class MessagesController {
   constructor(
-    private readonly sendMessageUseCase:
-      SendMessageUseCase,
+    private readonly sendMessageUseCase: SendMessageUseCase,
 
-    private readonly getConversationMessagesUseCase:
-      GetConversationMessagesUseCase,
+    private readonly getConversationMessagesUseCase: GetConversationMessagesUseCase,
   ) {}
 
   @Post()
   @ApiOperation({
-    summary: 'Send encrypted message',
+    summary: 'Send message',
   })
   @ApiParam({
     name: 'conversationId',
@@ -66,18 +64,29 @@ export class MessagesController {
     @Req()
     request: Request,
   ): Promise<ApiResponseDto<MessageResponseDto>> {
+    const mode = body.messageMode ?? 'ENCRYPTED';
+
     const message =
-      await this.sendMessageUseCase.execute(
-        new SendMessageCommand(
-          conversationId,
-          currentUser.userId,
-          body.senderKeyId,
-          body.clientMessageId,
-          body.ciphertext,
-          body.nonceBase64,
-          body.senderSignatureBase64,
-        ),
-      );
+      mode === 'CLEAR_TEXT'
+        ? await this.sendMessageUseCase.executeClearText({
+            conversationId,
+            senderUserId: currentUser.userId,
+            clientMessageId: body.clientMessageId,
+            clearText: body.clearText ?? '',
+            handoffReplayOfMessageId: body.handoffReplayOfMessageId ?? null,
+          })
+        : await this.sendMessageUseCase.execute(
+            new SendMessageCommand(
+              conversationId,
+              currentUser.userId,
+              body.senderKeyId ?? '',
+              body.clientMessageId,
+              body.ciphertext ?? '',
+              body.nonceBase64 ?? '',
+              body.senderSignatureBase64 ?? '',
+              body.handoffReplayOfMessageId ?? null,
+            ),
+          );
 
     return ApiResponseDto.success(
       MessageResponseDto.fromDomain(message),
@@ -110,40 +119,31 @@ export class MessagesController {
     @Req()
     request: Request,
   ): Promise<ApiResponseDto<MessageResponseDto[]>> {
-    const limit = Math.min(
-      Number(limitRaw ?? 50),
-      100,
+    const limit = Math.min(Number(limitRaw ?? 50), 100);
+
+    const before = beforeRaw ? new Date(beforeRaw) : undefined;
+
+    const messages = await this.getConversationMessagesUseCase.execute(
+      new GetConversationMessagesQuery(
+        conversationId,
+        currentUser.userId,
+        limit,
+        before,
+      ),
     );
 
-    const before = beforeRaw
-      ? new Date(beforeRaw)
-      : undefined;
-
-    const messages =
-      await this.getConversationMessagesUseCase.execute(
-        new GetConversationMessagesQuery(
-          conversationId,
-          currentUser.userId,
-          limit,
-          before,
-        ),
-      );
-
     return ApiResponseDto.success(
-      messages.map(MessageResponseDto.fromDomain),
+      messages.map((message) => MessageResponseDto.fromDomain(message)),
       'Messages retrieved successfully',
       request.originalUrl,
       this.getCorrelationId(request),
     );
   }
 
-  private getCorrelationId(
-    request: Request,
-  ): string {
+  private getCorrelationId(request: Request): string {
     return (
-      request.headers[
-        AppConstants.CORRELATION_ID_HEADER
-      ]?.toString() ?? 'UNKNOWN'
+      request.headers[AppConstants.CORRELATION_ID_HEADER]?.toString() ??
+      'UNKNOWN'
     );
   }
 }

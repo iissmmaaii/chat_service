@@ -5,7 +5,9 @@ import { CurrentUser } from '../application/current-user';
 
 export const CurrentUserDecorator = createParamDecorator(
   (_data: unknown, ctx: ExecutionContext): CurrentUser => {
-    const request = ctx.switchToHttp().getRequest<Request & { user: CurrentUser }>();
+    const request = ctx
+      .switchToHttp()
+      .getRequest<Request & { user: CurrentUser }>();
     return request.user;
   },
 );

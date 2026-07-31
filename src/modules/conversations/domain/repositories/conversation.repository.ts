@@ -1,8 +1,6 @@
 import type { Conversation } from '../entities/conversation.entity';
 
-export const CONVERSATION_REPOSITORY = Symbol(
-  'CONVERSATION_REPOSITORY',
-);
+export const CONVERSATION_REPOSITORY = Symbol('CONVERSATION_REPOSITORY');
 
 export interface ConversationRepository {
   createPrivateConversation(params: {
@@ -10,22 +8,24 @@ export interface ConversationRepository {
     otherUserId: string;
   }): Promise<Conversation>;
 
+  createSupportConversation(params: {
+    creatorUserId: string;
+    botUserId: string;
+  }): Promise<Conversation>;
+
+  addParticipant(params: {
+    conversationId: string;
+    userId: string;
+    role: string;
+  }): Promise<void>;
+
   findMyConversations(userId: string): Promise<Conversation[]>;
 
-  findById(
-    conversationId: string,
-  ): Promise<Conversation | null>;
+  findById(conversationId: string): Promise<Conversation | null>;
 
-  isParticipant(
-    conversationId: string,
-    userId: string,
-  ): Promise<boolean>;
+  isParticipant(conversationId: string, userId: string): Promise<boolean>;
 
-  getParticipantUserIds(
-    conversationId: string,
-  ): Promise<string[]>;
+  getParticipantUserIds(conversationId: string): Promise<string[]>;
 
-  touchLastMessageAt(
-    conversationId: string,
-  ): Promise<void>;
+  touchLastMessageAt(conversationId: string): Promise<void>;
 }

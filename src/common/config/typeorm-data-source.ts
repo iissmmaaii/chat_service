@@ -5,6 +5,7 @@ import { ChatUserPublicKeyOrmEntity } from '../../modules/keys/infrastructure/pe
 import { ConversationOrmEntity } from '../../modules/conversations/infrastructure/persistence/entities/conversation.orm-entity';
 import { ConversationParticipantOrmEntity } from '../../modules/conversations/infrastructure/persistence/entities/conversation-participant.orm-entity';
 import { ChatMessageOrmEntity } from '../../modules/messages/infrastructure/persistence/entities/chat-message.orm-entity';
+import { SupportSessionOrmEntity } from '../../modules/support/infrastructure/persistence/entities/support-session.orm-entity';
 
 export default new DataSource({
   type: 'postgres',
@@ -14,6 +15,7 @@ export default new DataSource({
     ConversationOrmEntity,
     ConversationParticipantOrmEntity,
     ChatMessageOrmEntity,
+    SupportSessionOrmEntity,
   ],
   migrations: ['src/database/migrations/*.ts'],
   synchronize: false,

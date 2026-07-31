@@ -1,4 +1,5 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
+
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 
@@ -19,7 +20,7 @@ export class JwtUserResolver {
   ) {}
 
   async resolve(token: string): Promise<CurrentUser> {
-    if (!token) {
+    if (!token || token.trim().length === 0) {
       throw new UnauthorizedException({
         message: 'Missing socket token',
         errorCode: 'SOCKET_TOKEN_MISSING',
@@ -30,16 +31,21 @@ export class JwtUserResolver {
       const algorithm =
         this.configService.get<string>('JWT_ALGORITHM') ?? 'HS256';
 
-      const payload = await this.jwtService.verifyAsync<JwtPayload>(token, {
-        secret: this.configService.getOrThrow<string>('JWT_SECRET'),
-        algorithms: [algorithm as never],
-      });
+      const secret = this.configService.getOrThrow<string>('JWT_SECRET');
+
+      const payload = await this.jwtService.verifyAsync<JwtPayload>(
+        token.trim(),
+        {
+          secret,
+          algorithms: [algorithm as never],
+        },
+      );
 
       const userId = payload.userId ?? payload.sub;
 
       if (!userId) {
         throw new UnauthorizedException({
-          message: 'JWT does not contain userId',
+          message: 'JWT does not contain userId or sub',
           errorCode: 'JWT_USER_ID_MISSING',
         });
       }
@@ -49,9 +55,11 @@ export class JwtUserResolver {
         role: payload.role,
         email: payload.email,
       };
-    } catch {
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+
       throw new UnauthorizedException({
-        message: 'Invalid socket token',
+        message: `Invalid socket token: ${message}`,
         errorCode: 'SOCKET_TOKEN_INVALID',
       });
     }

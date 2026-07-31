@@ -13,9 +13,7 @@ export class GetMyConversationsUseCase {
     private readonly conversationRepository: ConversationRepository,
   ) {}
 
-  async execute(
-    query: GetMyConversationsQuery,
-  ): Promise<Conversation[]> {
+  async execute(query: GetMyConversationsQuery): Promise<Conversation[]> {
     return this.conversationRepository.findMyConversations(query.userId);
   }
 }

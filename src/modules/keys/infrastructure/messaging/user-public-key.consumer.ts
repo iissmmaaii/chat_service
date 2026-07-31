@@ -101,7 +101,14 @@ export class UserPublicKeyConsumer implements OnModuleInit, OnModuleDestroy {
     const trimmed = payload.trim();
 
     if (trimmed.startsWith('"')) {
-      return JSON.parse(trimmed);
+      const parsed: unknown = JSON.parse(trimmed);
+      if (typeof parsed !== 'string') {
+        throw new BadRequestException({
+          message: 'Kafka payload must decode to a string',
+          errorCode: 'INVALID_KAFKA_PAYLOAD',
+        });
+      }
+      return parsed;
     }
 
     return trimmed;

@@ -8,9 +8,7 @@ import { KeyStatus } from '../../domain/value-objects/key-status';
 import { ChatUserPublicKeyOrmEntity } from './entities/chat-user-public-key.orm-entity';
 
 @Injectable()
-export class TypeOrmUserPublicKeyRepository
-  implements UserPublicKeyRepository
-{
+export class TypeOrmUserPublicKeyRepository implements UserPublicKeyRepository {
   constructor(
     @InjectRepository(ChatUserPublicKeyOrmEntity)
     private readonly repository: Repository<ChatUserPublicKeyOrmEntity>,

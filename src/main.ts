@@ -1,3 +1,5 @@
+import './instrumentation';
+
 import {
   BadRequestException,
   ValidationPipe,
@@ -12,19 +14,21 @@ import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 import { setupOpenApi } from './common/config/open-api.config';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
+import { JsonLoggerService } from './common/logging/json-logger.service';
 
 async function bootstrap(): Promise<void> {
+  const logger = new JsonLoggerService('Bootstrap');
   const app = await NestFactory.create(AppModule, {
     bufferLogs: true,
+    logger,
   });
+  app.useLogger(logger);
 
   const configService = app.get(ConfigService);
-
   const globalPrefix =
     configService.get<string>('API_GLOBAL_PREFIX') ?? 'api/chat';
 
   app.setGlobalPrefix(globalPrefix);
-
   app.enableVersioning({
     type: VersioningType.URI,
     defaultVersion: '1',
@@ -34,13 +38,8 @@ async function bootstrap(): Promise<void> {
   app.use(compression());
   app.use(cookieParser());
 
-  app.enableCors({
-    origin: true,
-    credentials: true,
-  });
-
+  app.enableCors({ origin: true, credentials: true });
   app.useGlobalFilters(new GlobalExceptionFilter());
-
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -64,11 +63,14 @@ async function bootstrap(): Promise<void> {
   setupOpenApi(app, configService, globalPrefix);
 
   const port = Number(configService.get<string>('APP_PORT') ?? 3000);
+  await app.listen(port, '0.0.0.0');
 
-  await app.listen(port);
-
-  console.log(`CHAT_SERVICE_STARTED port=${port}`);
-  console.log(`SWAGGER_URL http://localhost:${port}/${globalPrefix}/docs`);
+  logger.log({
+    message: 'Chat service started',
+    event: { action: 'service_started' },
+    server: { address: '0.0.0.0', port },
+    swagger: { path: `/${globalPrefix}/docs` },
+  });
 }
 
-bootstrap();
+void bootstrap();

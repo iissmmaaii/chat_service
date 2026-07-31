@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-} from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 
 import { CreatePrivateConversationCommand } from '../commands/create-private-conversation.command';
 import { CONVERSATION_REPOSITORY } from '../../domain/repositories/conversation.repository';

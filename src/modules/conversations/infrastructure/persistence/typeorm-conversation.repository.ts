@@ -1,10 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import {
-  DataSource,
-  IsNull,
-  Repository,
-} from 'typeorm';
+import { DataSource, IsNull, Repository } from 'typeorm';
 
 import { Conversation } from '../../domain/entities/conversation.entity';
 import type { ConversationRepository } from '../../domain/repositories/conversation.repository';
@@ -15,9 +11,7 @@ import { ConversationOrmEntity } from './entities/conversation.orm-entity';
 import { ConversationParticipantOrmEntity } from './entities/conversation-participant.orm-entity';
 
 @Injectable()
-export class TypeOrmConversationRepository
-  implements ConversationRepository
-{
+export class TypeOrmConversationRepository implements ConversationRepository {
   constructor(
     private readonly dataSource: DataSource,
 
@@ -38,14 +32,10 @@ export class TypeOrmConversationRepository
     );
 
     const existing = await this.conversationRepository.findOne({
-      where: {
-        pairKey,
-      },
+      where: { pairKey },
     });
 
-    if (existing) {
-      return this.toDomain(existing);
-    }
+    if (existing) return this.toDomain(existing);
 
     return this.dataSource.transaction(async (manager) => {
       const conversation = manager.create(ConversationOrmEntity, {
@@ -58,38 +48,85 @@ export class TypeOrmConversationRepository
 
       const savedConversation = await manager.save(conversation);
 
-      const creatorParticipant = manager.create(
-        ConversationParticipantOrmEntity,
-        {
+      await manager.save([
+        manager.create(ConversationParticipantOrmEntity, {
           conversationId: savedConversation.id,
           userId: params.creatorUserId,
           role: ParticipantRole.MEMBER,
           leftAt: null,
-        },
-      );
-
-      const otherParticipant = manager.create(
-        ConversationParticipantOrmEntity,
-        {
+        }),
+        manager.create(ConversationParticipantOrmEntity, {
           conversationId: savedConversation.id,
           userId: params.otherUserId,
           role: ParticipantRole.MEMBER,
           leftAt: null,
-        },
-      );
-
-      await manager.save([
-        creatorParticipant,
-        otherParticipant,
+        }),
       ]);
 
       return this.toDomain(savedConversation);
     });
   }
 
-  async findMyConversations(
-    userId: string,
-  ): Promise<Conversation[]> {
+  async createSupportConversation(params: {
+    creatorUserId: string;
+    botUserId: string;
+  }): Promise<Conversation> {
+    return this.dataSource.transaction(async (manager) => {
+      const conversation = manager.create(ConversationOrmEntity, {
+        type: ConversationType.SUPPORT,
+        status: ConversationStatus.ACTIVE,
+        createdByUserId: params.creatorUserId,
+        pairKey: null,
+        lastMessageAt: null,
+      });
+
+      const savedConversation = await manager.save(conversation);
+
+      await manager.save([
+        manager.create(ConversationParticipantOrmEntity, {
+          conversationId: savedConversation.id,
+          userId: params.creatorUserId,
+          role: ParticipantRole.MEMBER,
+          leftAt: null,
+        }),
+        manager.create(ConversationParticipantOrmEntity, {
+          conversationId: savedConversation.id,
+          userId: params.botUserId,
+          role: ParticipantRole.SUPPORT_AGENT,
+          leftAt: null,
+        }),
+      ]);
+
+      return this.toDomain(savedConversation);
+    });
+  }
+
+  async addParticipant(params: {
+    conversationId: string;
+    userId: string;
+    role: string;
+  }): Promise<void> {
+    const existing = await this.participantRepository.findOne({
+      where: {
+        conversationId: params.conversationId,
+        userId: params.userId,
+        leftAt: IsNull(),
+      },
+    });
+
+    if (existing) return;
+
+    const participant = this.participantRepository.create({
+      conversationId: params.conversationId,
+      userId: params.userId,
+      role: params.role,
+      leftAt: null,
+    });
+
+    await this.participantRepository.save(participant);
+  }
+
+  async findMyConversations(userId: string): Promise<Conversation[]> {
     const conversations = await this.conversationRepository
       .createQueryBuilder('conversation')
       .innerJoin(
@@ -97,39 +134,20 @@ export class TypeOrmConversationRepository
         'participant',
         'participant.conversation_id = conversation.id',
       )
-      .where('participant.user_id = :userId', {
-        userId,
-      })
+      .where('participant.user_id = :userId', { userId })
       .andWhere('participant.left_at IS NULL')
-      .orderBy(
-        'conversation.last_message_at',
-        'DESC',
-        'NULLS LAST',
-      )
-      .addOrderBy(
-        'conversation.created_at',
-        'DESC',
-      )
+      .orderBy('conversation.last_message_at', 'DESC', 'NULLS LAST')
+      .addOrderBy('conversation.created_at', 'DESC')
       .getMany();
 
-    return conversations.map((conversation) =>
-      this.toDomain(conversation),
-    );
+    return conversations.map((conversation) => this.toDomain(conversation));
   }
 
-  async findById(
-    conversationId: string,
-  ): Promise<Conversation | null> {
-    const conversation =
-      await this.conversationRepository.findOne({
-        where: {
-          id: conversationId,
-        },
-      });
-
-    return conversation
-      ? this.toDomain(conversation)
-      : null;
+  async findById(conversationId: string): Promise<Conversation | null> {
+    const conversation = await this.conversationRepository.findOne({
+      where: { id: conversationId },
+    });
+    return conversation ? this.toDomain(conversation) : null;
   }
 
   async isParticipant(
@@ -137,51 +155,27 @@ export class TypeOrmConversationRepository
     userId: string,
   ): Promise<boolean> {
     const count = await this.participantRepository.count({
-      where: {
-        conversationId,
-        userId,
-        leftAt: IsNull(),
-      },
+      where: { conversationId, userId, leftAt: IsNull() },
     });
-
     return count > 0;
   }
 
-  async getParticipantUserIds(
-    conversationId: string,
-  ): Promise<string[]> {
-    const participants =
-      await this.participantRepository.find({
-        where: {
-          conversationId,
-          leftAt: IsNull(),
-        },
-        order: {
-          joinedAt: 'ASC',
-        },
-      });
-
-    return participants.map(
-      (participant) => participant.userId,
-    );
+  async getParticipantUserIds(conversationId: string): Promise<string[]> {
+    const participants = await this.participantRepository.find({
+      where: { conversationId, leftAt: IsNull() },
+      order: { joinedAt: 'ASC' },
+    });
+    return participants.map((participant) => participant.userId);
   }
 
-  async touchLastMessageAt(
-    conversationId: string,
-  ): Promise<void> {
+  async touchLastMessageAt(conversationId: string): Promise<void> {
     await this.conversationRepository.update(
-      {
-        id: conversationId,
-      },
-      {
-        lastMessageAt: new Date(),
-      },
+      { id: conversationId },
+      { lastMessageAt: new Date() },
     );
   }
 
-  private toDomain(
-    entity: ConversationOrmEntity,
-  ): Conversation {
+  private toDomain(entity: ConversationOrmEntity): Conversation {
     return Conversation.fromPersistence({
       id: entity.id,
       type: entity.type,

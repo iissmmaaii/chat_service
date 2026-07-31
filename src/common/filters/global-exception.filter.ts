@@ -51,7 +51,8 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         const body = exceptionResponse as NestExceptionBody;
 
         message = this.normalizeMessage(body.message ?? exception.message);
-        errorCode = body.errorCode ?? this.defaultErrorCode(statusCode, body.error);
+        errorCode =
+          body.errorCode ?? this.defaultErrorCode(statusCode, body.error);
         details = body.details ?? body;
       }
     } else if (exception instanceof Error) {
@@ -92,12 +93,12 @@ export class GlobalExceptionFilter implements ExceptionFilter {
   }
 
   private defaultErrorCode(statusCode: number, nestError?: string): string {
-    if (statusCode === HttpStatus.BAD_REQUEST) return 'BAD_REQUEST';
-    if (statusCode === HttpStatus.UNAUTHORIZED) return 'UNAUTHORIZED';
-    if (statusCode === HttpStatus.FORBIDDEN) return 'FORBIDDEN';
-    if (statusCode === HttpStatus.NOT_FOUND) return 'NOT_FOUND';
-    if (statusCode === HttpStatus.CONFLICT) return 'CONFLICT';
-    if (statusCode === HttpStatus.INTERNAL_SERVER_ERROR) {
+    if (statusCode === Number(HttpStatus.BAD_REQUEST)) return 'BAD_REQUEST';
+    if (statusCode === Number(HttpStatus.UNAUTHORIZED)) return 'UNAUTHORIZED';
+    if (statusCode === Number(HttpStatus.FORBIDDEN)) return 'FORBIDDEN';
+    if (statusCode === Number(HttpStatus.NOT_FOUND)) return 'NOT_FOUND';
+    if (statusCode === Number(HttpStatus.CONFLICT)) return 'CONFLICT';
+    if (statusCode === Number(HttpStatus.INTERNAL_SERVER_ERROR)) {
       return 'INTERNAL_SERVER_ERROR';
     }
 

@@ -17,12 +17,15 @@ export class TypeOrmChatMessageRepository implements ChatMessageRepository {
     const entity = this.repository.create({
       conversationId: message.getConversationId(),
       senderUserId: message.getSenderUserId(),
-      senderKeyId: message.getSenderKeyId(),
+      senderKeyId: message.getSenderKeyIdOrNull(),
       clientMessageId: message.getClientMessageId(),
-      ciphertext: message.getCiphertext(),
-      ciphertextSha256: message.getCiphertextSha256(),
-      nonceBase64: message.getNonceBase64(),
-      senderSignatureBase64: message.getSenderSignatureBase64(),
+      messageMode: message.getMessageMode(),
+      ciphertext: message.getCiphertextOrNull(),
+      ciphertextSha256: message.getCiphertextSha256OrNull(),
+      nonceBase64: message.getNonceBase64OrNull(),
+      senderSignatureBase64: message.getSenderSignatureBase64OrNull(),
+      clearText: message.getClearTextOrNull(),
+      handoffReplayOfMessageId: message.getHandoffReplayOfMessageId(),
       status: message.getStatus(),
     });
 
@@ -59,7 +62,10 @@ export class TypeOrmChatMessageRepository implements ChatMessageRepository {
       ciphertextSha256: entity.ciphertextSha256,
       nonceBase64: entity.nonceBase64,
       senderSignatureBase64: entity.senderSignatureBase64,
+      clearText: entity.clearText,
+      messageMode: entity.messageMode,
       status: entity.status,
+      handoffReplayOfMessageId: entity.handoffReplayOfMessageId,
       createdAt: entity.createdAt,
     });
   }
